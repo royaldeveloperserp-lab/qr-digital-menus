@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>মুক্তা বিরিয়ানী ঘর — Digital QR Menu &amp; Showcase (Since 1987)</title>
+
+  <!-- Google Fonts: Hind Siliguri & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- QRCode.js for live scannable QR code generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            maroon: {
+              950: '#260703',
+              900: '#4A0E07',
+              800: '#6E180D',
+              700: '#8F2315',
+            },
+            saffron: {
+              600: '#B45309',
+              500: '#D97706',
+              400: '#F59E0B',
+              100: '#FEF3C7',
+            },
+            cream: '#FDFBF7',
+          },
+          fontFamily: {
+            sans: ['Hind Siliguri', 'Inter', 'sans-serif'],
+            en: ['Inter', 'Hind Siliguri', 'sans-serif'],
+          },
+          boxShadow: {
+            card: '0 8px 24px -6px rgba(74, 14, 7, 0.08), 0 2px 6px -1px rgba(74, 14, 7, 0.04)',
+            cardHover: '0 18px 34px -8px rgba(74, 14, 7, 0.16), 0 4px 12px -2px rgba(217, 119, 6, 0.16)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Hind Siliguri', 'Inter', sans-serif;
+      background-color: #FDFBF7;
+      color: #1C1917;
+      overflow-x: hidden;
+    }
+    #qrCanvasContainer img,
+    #qrCanvasContainer canvas {
+      margin: 0 auto;
+      border-radius: 12px;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printableStandee,
+      #printableStandee * {
+        visibility: visible;
+      }
+      #printableStandee {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: 360px;
+        height: fit-content;
+        box-shadow: none !important;
+        border: 2px solid #4A0E07 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Non-blocking Toast Notification -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-maroon-900 text-white border border-saffron-400/50 rounded-xl shadow-2xl px-4 py-3 flex items-center gap-3">
+    <span class="w-2.5 h-2.5 rounded-full bg-saffron-400 shrink-0"></span>
+    <p id="toastMessage" class="text-sm font-medium"></p>
+  </div>
+
+  <!-- Top Info & Hotline Bar -->
+  <div class="bg-maroon-950 text-amber-100/90 text-xs sm:text-sm border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="inline-flex items-center gap-1.5 text-saffron-400 font-semibold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>খিলগাঁও, ঢাকা • SINCE : 1987</span>
+        </span>
+        <span class="text-white/30">|</span>
+        <span class="text-amber-100">খোলা: সকাল ১১টা - রাত ১১টা</span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span class="text-saffron-400 font-semibold">হটলাইন:</span>
+        <a href="tel:+8801715120396" class="font-bold text-white hover:text-saffron-400 transition font-en">01715-120396</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Restaurant Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <!-- Restaurant Emblem + Title -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-maroon-900 via-maroon-800 to-maroon-950 border-2 border-saffron-400 flex items-center justify-center shadow-md shrink-0 overflow-hidden">
+          <img
+            src="./images/logo.jpg"
+            alt="মুক্তা বিরিয়ানী ঘর লোগো"
+            onerror="this.style.display='none'; document.getElementById('defaultLogoSvg').classList.remove('hidden');"
+            class="w-full h-full object-cover"
+          />
+          <svg id="defaultLogoSvg" viewBox="0 0 48 48" class="w-9 h-9 hidden" fill="none">
+            <path d="M16 14C16 11.5 18 10 18 8M24 13C24 10 26 8.5 26 6.5M32 14C32 11.5 34 10 34 8" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>
+            <ellipse cx="24" cy="19" rx="13" ry="3.5" fill="#F59E0B"/>
+            <path d="M11 19C9.5 28 13 38 24 38C35 38 38.5 28 37 19H11Z" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
+            <path d="M15 26H33" stroke="#8C2214" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"/>
+            <path d="M18 41H30" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 id="headerShopName" class="text-xl sm:text-2xl font-bold text-maroon-900 tracking-tight">
+              মুক্তা বিরিয়ানী ঘর
+            </h1>
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-saffron-100 text-saffron-600 border border-saffron-400/40">
+              Since 1987 • Digital QR Menu
+            </span>
+          </div>
+          <p id="headerShopMeta" class="text-xs sm:text-sm text-stone-600 font-medium mt-0.5">
+            খিলগাঁও, ঢাকা • চাপ পোলাও মানেই মুক্তা
+          </p>
+        </div>
+      </div>
+
+      <!-- Direct Call, WhatsApp & QR Standee Actions -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a href="#qr-standee-section" class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 text-maroon-900 hover:bg-amber-100 border border-saffron-400/40 transition">
+          <svg class="w-4 h-4 text-saffron-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+          </svg>
+          <span>টেবিল QR কার্ড</span>
+        </a>
+
+        <a id="headerCallBtn" href="tel:+8801715120396" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-maroon-900 text-white hover:bg-maroon-800 transition shadow-sm">
+          <svg class="w-4 h-4 text-saffron-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+          </svg>
+          <span>কল: 01715-120396</span>
+        </a>
+
+        <a id="headerWaBtn" href="https://wa.me/8801715120396?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE%20%E0%A6%AE%E0%A7%81%E0%A6%95%E0%A7%8D%E0%A6%A4%E0%A6%BE%20%E0%A6%AC%E0%A6%BF%E0%A6%B0%E0%A6%BF%E0%A6%AF%E0%A6%BC%E0%A6%BE%E0%A6%A8%E0%A7%80%20%E0%A6%98%E0%A6%B0%2C%20%E0%A6%86%E0%A6%AE%E0%A6%BF%20%E0%A6%96%E0%A6%BE%E0%A6%AC%E0%A6%BE%E0%A6%B0%20%E0%A6%85%E0%A6%B0%E0%A7%8D%E0%A6%A1%E0%A6%BE%E0%A6%B0%20%E0%A6%95%E0%A6%B0%E0%A6%A4%E0%A7%87%20%E0%A6%9A%E0%A6%BE%E0%A6%9A%E0%A7%8D%E0%A6%9B%E0%A6%BF%E0%A5%A4" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-md">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M20.52 3.48A11.82 11.82 0 0012.04 0C5.45 0 .08 5.37.08 11.96c0 2.1.55 4.16 1.6 5.97L0 24l6.25-1.64a11.9 11.9 0 005.79 1.47h.01c6.59 0 11.96-5.37 11.96-11.96 0-3.19-1.24-6.2-3.49-8.39zm-8.47 18.33h-.01a9.9 9.9 0 01-5.05-1.38l-.36-.21-3.71.97.99-3.62-.24-.37a9.9 9.9 0 01-1.52-5.25c0-5.47 4.45-9.92 9.92-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 012.9 7.01c0 5.47-4.45 9.92-9.91 9.92zm5.44-7.43c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.49 0 1.47 1.07 2.89 1.22 3.09.15.2 2.11 3.22 5.11 4.52.71.31 1.27.49 1.71.63.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/>
+          </svg>
+          <span>WhatsApp অর্ডার</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="bg-gradient-to-br from-maroon-950 via-maroon-900 to-maroon-800 text-white relative overflow-hidden border-b border-saffron-400/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 grid lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-7 space-y-4">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-saffron-400/40 text-saffron-400 text-xs sm:text-sm font-semibold">
+          <span>✦</span>
+          <span>SINCE : 1987 • খিলগাঁও, ঢাকা</span>
+        </div>
+
+        <h2 class="text-2xl sm:text-4xl lg:text-[42px] font-bold leading-tight">
+          মুক্তা বিরিয়ানী ঘর — খাবারের মূল্য তালিকা ও ডিজিটাল QR মেনু
+          <span class="block text-saffron-400 text-xl sm:text-2xl lg:text-3xl mt-1.5 font-semibold">
+            চাপ পোলাও মানেই মুক্তা • ২৪টি আইটেমের সম্পূর্ণ লিস্ট
+          </span>
+        </h2>
+
+        <p class="text-sm sm:text-base text-amber-100/90 max-w-2xl leading-relaxed">
+          গরুর চাপ পোলাও, গরুর চাপ, মোরগের রোষ্ট পোলাও, গরুর তেহারী, খাসির কাচ্চি, খাসির লেগরোষ্ট পোলাও, খিচুড়ি, জালি কাবাব, বোরহানী/লাবাং, ফিরনি, জর্দা, পুডিং, দই ও সালাদ—সব আইটেমের নির্ধারিত দাম ও বিস্তারিত এখন এক জায়গায়।
+        </p>
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs sm:text-sm font-semibold text-amber-100">
+            🥩 গরুর চাপ পোলাও ২৫০/-
+          </span>
+          <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs sm:text-sm font-semibold text-amber-100">
+            📞 অর্ডার: 01715-120396
+          </span>
+          <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs sm:text-sm font-semibold text-amber-100">
+            📱 টেবিল QR মেনু
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-3">
+          <a href="#menu-section" class="px-5 py-3 rounded-xl bg-saffron-400 hover:bg-saffron-500 text-maroon-950 font-bold text-sm sm:text-base transition shadow-lg">
+            খাবারের মূল্য তালিকা দেখুন
+          </a>
+          <a href="#qr-standee-section" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/25 text-white font-semibold text-sm sm:text-base transition">
+            টেবিল QR স্ট্যান্ড দেখুন
+          </a>
+        </div>
+      </div>
+
+      <!-- Right Featured Signature Card -->
+      <div class="lg:col-span-5">
+        <div class="bg-white/10 backdrop-blur-md border border-saffron-400/30 rounded-2xl p-4 sm:p-5 shadow-2xl">
+          <div class="relative rounded-xl overflow-hidden h-48 sm:h-52 bg-maroon-950/60 flex items-center justify-center">
+            <img
+              id="heroFeaturedImg"
+              alt="১। গরুর চাপ পোলাও"
+              class="w-full h-full object-cover"
+            />
+            <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-maroon-950/90 text-saffron-400 text-xs font-bold border border-saffron-400/40">
+              ★ নং ১ স্পেশাল • SINCE 1987
+            </span>
+          </div>
+          <div class="mt-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-white">১। গরুর চাপ পোলাও</h3>
+              <p class="text-xs sm:text-sm text-amber-100/80">মুক্তা বিরিয়ানী ঘর • খিলগাঁও, ঢাকা</p>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="block text-xs text-saffron-400 font-semibold">মূল্য</span>
+              <span class="text-2xl font-extrabold text-white font-en">২৫০/-</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Digital Menu Section -->
+  <main id="menu-section" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-saffron-600">মুক্তা বিরিয়ানী ঘর • খাবারের মূল্য তালিকা</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-maroon-900 mt-0.5">
+          সম্পূর্ণ মেনু ও মূল্য তালিকা (১ – ২৪)
+        </h2>
+      </div>
+
+      <!-- Bangla / English Live Search Bar -->
+      <div class="w-full md:w-96 relative">
+        <input
+          id="searchInput"
+          type="text"
+          oninput="renderMenuItems()"
+          placeholder="খাবার খুঁজুন (যেমন: চাপ, তেহারী, কাচ্চি, বোরহানী, ফিরনি, সালাদ)..."
+          class="w-full pl-10 pr-14 py-2.5 rounded-xl bg-white border border-stone-300 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-saffron-500 focus:border-saffron-500 shadow-sm"
+        />
+        <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+        </svg>
+        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden text-xs text-maroon-800 hover:text-maroon-950 font-bold absolute right-3 top-3">
+          মুছুন
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive Category Filter Pills -->
+    <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto pb-3 mb-7 border-b border-stone-200">
+      <!-- Populated dynamically via JS -->
+    </div>
+
+    <!-- Results Count & Status Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-5 text-xs sm:text-sm text-stone-600">
+      <p id="resultsCount" class="font-semibold text-maroon-900"></p>
+      <p id="dataSourceBadge" class="text-stone-500">কন্টাক্ট ও WhatsApp: 01715-120396 • ভ্যারিয়েশন বা পরিমাণ দেখতে “বিস্তারিত দেখুন” চাপুন</p>
+    </div>
+
+    <!-- Food Items Grid -->
+    <div id="menuGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Food cards rendered via JS -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden bg-white border border-stone-200 rounded-2xl p-10 text-center my-6">
+      <p class="text-maroon-900 font-bold text-lg">কোনো খাবার খুঁজে পাওয়া যায়নি</p>
+      <p class="text-stone-500 text-sm mt-1">অন্য নাম দিয়ে খুঁজুন অথবা সব আইটেম ক্যাটাগরিতে ফিরে যান।</p>
+      <button onclick="resetFilters()" class="mt-4 px-5 py-2.5 rounded-xl bg-maroon-900 text-white text-sm font-semibold hover:bg-maroon-800 transition">
+        সব আইটেম দেখুন
+      </button>
+    </div>
+  </main>
+
+  <!-- Live QR Code & Table Standee Card Section -->
+  <section id="qr-standee-section" class="bg-white border-t border-stone-200 py-12 lg:py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-3xl mb-8">
+        <span class="inline-block px-3 py-1 rounded-full bg-saffron-100 text-saffron-600 text-xs font-bold uppercase tracking-wider">
+          Table QR Standee &amp; Live Link
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-maroon-900 mt-2">
+          টেবিল QR স্ট্যান্ড ও লাইভ মেনু লিংক
+        </h2>
+        <p class="text-sm sm:text-base text-stone-600 mt-1.5">
+          রেস্টুরেন্টের প্রতিটি টেবিলে বা ক্যাশ কাউন্টারে এই QR কার্ডটি রাখলে কাস্টমার মোবাইলের ক্যামেরা দিয়ে স্ক্যান করেই মুক্তা বিরিয়ানী ঘরের পুরো মেনু ও মূল্য তালিকা দেখতে পারবেন।
+        </p>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <!-- Printable Table Standee Card Preview -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div id="printableStandee" class="w-full max-w-sm bg-gradient-to-b from-maroon-950 via-maroon-900 to-maroon-950 text-white rounded-3xl p-6 border-2 border-saffron-400 shadow-2xl text-center space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-saffron-400/20 border border-saffron-400/40 text-saffron-400 text-xs font-bold">
+              <span>SINCE : 1987 • DIGITAL QR MENU</span>
+            </div>
+
+            <div>
+              <h3 id="standeeShopName" class="text-2xl font-bold text-white">মুক্তা বিরিয়ানী ঘর</h3>
+              <p class="text-xs text-amber-200 mt-0.5">খিলগাঁও, ঢাকা • চাপ পোলাও মানেই মুক্তা</p>
+            </div>
+
+            <!-- White QR Frame -->
+            <div class="bg-white p-4 rounded-2xl inline-block shadow-lg border-4 border-saffron-400">
+              <div id="qrCanvasContainer"></div>
+            </div>
+
+            <div class="space-y-1">
+              <p class="text-base font-bold text-saffron-400">
+                মুক্তা বিরিয়ানী ঘর — স্ক্যান করে মেনু দেখুন
+              </p>
+              <p class="text-xs text-amber-100/80">
+                ফোনের ক্যামেরা ওপেন করে QR কোডে ধরুন
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-white/15 text-xs text-amber-100 flex items-center justify-center gap-2">
+              <span>অর্ডার হটলাইন:</span>
+              <span class="font-bold text-white font-en">01715-120396</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- QR Controls & Google Sheet Connection Guide -->
+        <div class="lg:col-span-7 bg-cream border border-stone-200 rounded-2xl p-6 sm:p-8 shadow-card space-y-6">
+          <div>
+            <h3 class="text-xl font-bold text-maroon-900">QR কোড ডাউনলোড ও প্রিন্ট অপশন</h3>
+            <p class="text-sm text-stone-600 mt-1">
+              এই পেজটি GitHub Pages-এ আপলোড করার সাথে সাথে নিচের লাইভ URL থেকে অটোমেটিক স্ক্যানযোগ্য QR কোড তৈরি হয়ে যাবে।
+            </p>
+          </div>
+
+          <div class="bg-white p-3.5 rounded-xl border border-stone-200">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">বর্তমান পেজ লিংক (QR Target URL)</span>
+            <p id="qrTargetUrl" class="text-xs sm:text-sm font-en font-medium text-maroon-900 break-all mt-1"></p>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="downloadQrPng()" class="px-5 py-3 rounded-xl bg-maroon-900 hover:bg-maroon-800 text-white font-bold text-sm transition shadow-sm inline-flex items-center gap-2">
+              <svg class="w-4 h-4 text-saffron-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>QR PNG ডাউনলোড</span>
+            </button>
+
+            <button type="button" onclick="window.print()" class="px-5 py-3 rounded-xl bg-saffron-400 hover:bg-saffron-500 text-maroon-950 font-bold text-sm transition shadow-sm inline-flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              <span>টেবিল স্ট্যান্ড প্রিন্ট</span>
+            </button>
+
+            <button type="button" onclick="copyCurrentUrl()" class="px-4 py-3 rounded-xl bg-white hover:bg-stone-100 text-maroon-900 border border-stone-300 font-semibold text-sm transition">
+              লিংক কপি করুন
+            </button>
+          </div>
+
+          <div class="bg-amber-50/80 border border-saffron-400/40 rounded-xl p-4 text-xs sm:text-sm text-stone-700 space-y-1.5">
+            <p class="font-bold text-maroon-900">Google Sheet CSV লাইভ লোডার সাপোর্ট:</p>
+            <p>
+              <code class="bg-white px-1.5 py-0.5 rounded border border-stone-200 font-en text-maroon-900">CLIENT_CONFIG.csvUrl</code> ঘরে আপনার পাবলিশ করা Google Sheet CSV লিংক বসিয়ে দিলে যেকোনো সময় দাম বা <span class="font-semibold">Sold Out</span> স্ট্যাটাস লাইভ আপডেট হবে।
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-maroon-950 text-amber-100/80 border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div class="space-y-1">
+        <h3 class="text-white font-bold text-lg">মুক্তা বিরিয়ানী ঘর • SINCE : 1987</h3>
+        <p class="text-sm text-amber-200/80">খিলগাঁও, ঢাকা • প্রতিদিন সকাল ১১টা থেকে রাত ১১টা পর্যন্ত খোলা</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <a href="tel:+8801715120396" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-sm font-semibold transition font-en">
+          কল: 01715-120396
+        </a>
+        <a href="https://wa.me/8801715120396" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
+          WhatsApp অর্ডার
+        </a>
+      </div>
+    </div>
+
+    <div class="border-t border-white/10 py-5 px-4 text-center space-y-1">
+      <p class="text-xs sm:text-sm text-amber-100/80">
+        © 2026 মুক্তা বিরিয়ানী ঘর • Digital QR Menu System
+      </p>
+      <p class="text-xs text-saffron-400/90 font-medium">
+        ©Powered by Royal XCode Technologies
+      </p>
+    </div>
+  </footer>
+
+  <!-- Quick Details & Quantity Selector Modal -->
+  <div id="dishModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-maroon-950/75 backdrop-blur-xs p-4" onclick="closeModalOnBackdrop(event)">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200">
+      <div class="sticky top-0 bg-white border-b border-stone-200 px-5 py-4 flex items-center justify-between z-10">
+        <div>
+          <span id="modalCategory" class="text-xs font-bold uppercase tracking-wider text-saffron-600"></span>
+          <h3 id="modalTitle" class="text-xl font-bold text-maroon-900"></h3>
+        </div>
+        <button type="button" onclick="closeDishModal()" class="w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 text-maroon-900 flex items-center justify-center font-bold transition">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+        <div class="relative rounded-2xl overflow-hidden h-52 sm:h-60 bg-stone-100">
+          <img id="modalImage" src="" alt="" class="w-full h-full object-cover" />
+          <span id="modalStatusBadge" class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold"></span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-cream p-4 rounded-xl border border-stone-200">
+          <div>
+            <span class="text-xs text-stone-500 block">মূল্য তালিকা</span>
+            <span id="modalUnitPrice" class="text-2xl font-extrabold text-maroon-900 font-en"></span>
+          </div>
+          <div class="text-right">
+            <span class="text-xs text-stone-500 block">পরিবেশন / অপশন</span>
+            <span id="modalPortion" class="text-sm font-bold text-stone-800"></span>
+          </div>
+        </div>
+
+        <!-- Optional Price Variant Selector for Multi-Price Items -->
+        <div id="modalVariantBox" class="hidden space-y-2">
+          <span class="text-xs font-bold text-maroon-900 block">মূল্য অপশন নির্বাচন করুন:</span>
+          <div id="modalVariantButtons" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-bold text-maroon-900 mb-1">খাবারের বিবরণ</h4>
+          <p id="modalDescription" class="text-sm text-stone-600 leading-relaxed"></p>
+        </div>
+
+        <!-- Quantity Selector & Dynamic Total -->
+        <div id="modalOrderControls" class="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-maroon-900">পরিমাণ নির্বাচন করুন (Quantity):</span>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="changeModalQty(-1)" class="w-9 h-9 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 font-bold text-lg text-maroon-900">−</button>
+              <span id="modalQtyValue" class="w-8 text-center font-extrabold text-base font-en">1</span>
+              <button type="button" onclick="changeModalQty(1)" class="w-9 h-9 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 font-bold text-lg text-maroon-900">+</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-stone-200">
+            <span class="text-sm font-semibold text-stone-600">সর্বমোট বিল:</span>
+            <span id="modalTotalPrice" class="text-xl font-extrabold text-maroon-900 font-en"></span>
+          </div>
+
+          <a id="modalWhatsappOrderBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base transition shadow-md">
+            <span>WhatsApp-এ অর্ডার করুন (01715-120396)</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CLIENT_CONFIG = {
+      name: "মুক্তা বিরিয়ানী ঘর",
+      address: "খিলগাঁও, ঢাকা • SINCE : 1987",
+      phone: "+8801715120396",
+      displayPhone: "01715-120396",
+      whatsapp: "8801715120396",
+      csvUrl: ""
+    };
+
+    const CATEGORIES = [
+      { id: "সব আইটেম", label: "সব আইটেম (২৪)" },
+      { id: "চাপ ও পোলাও", label: "চাপ ও পোলাও" },
+      { id: "তেহারী ও কাচ্চি", label: "তেহারী ও কাচ্চি" },
+      { id: "রোস্ট, খিচুড়ি ও কাবাব", label: "রোস্ট, খিচুড়ি ও কাবাব" },
+      { id: "বোরহানী ও মিষ্টি", label: "বোরহানী ও মিষ্টি" }
+    ];
+
+    const MENU_ITEMS = [
+      { id: 1, name: "১। গরুর চাপ পোলাও", category: "চাপ ও পোলাও", priceText: "২৫০/-", unitPrice: 250, portion: "১ প্লেট", description: "মুক্তা বিরিয়ানী ঘরের সিগনেচার গরুর চাপ পোলাও।", status: "Available", image: null, variants: null },
+      { id: 2, name: "২। গরুর চাপ", category: "চাপ ও পোলাও", priceText: "১৪০/-", unitPrice: 140, portion: "১ পিস", description: "মসলাদার ও সুস্বাদু গরুর চাপ।", status: "Available", image: null, variants: null },
+      { id: 3, name: "৩। মোরগের রোষ্ট পোলাও", category: "চাপ ও পোলাও", priceText: "১৯০/-", unitPrice: 190, portion: "১ প্লেট", description: "ঝরঝরে পোলাওয়ের সাথে মোরগের রোষ্ট।", status: "Available", image: "./images/chicken-roast.jpg", variants: null },
+      { id: 4, name: "৪। মোরগের রোষ্ট", category: "চাপ ও পোলাও", priceText: "১২০/-", unitPrice: 120, portion: "১ পিস", description: "ঐতিহ্যবাহী স্বাদের মোরগের রোষ্ট।", status: "Available", image: "./images/chicken-roast.jpg", variants: null },
+      { id: 5, name: "৫। গরুর তেহারী (ফুল)", category: "তেহারী ও কাচ্চি", priceText: "২৭০/-", unitPrice: 270, portion: "ফুল প্লেট", description: "গরুর তেহারী ফুল প্লেট।", status: "Available", image: "./images/beef-tehari.jpg", variants: null },
+      { id: 6, name: "৬। গরুর তেহারী (হাফ)", category: "তেহারী ও কাচ্চি", priceText: "২২০/-", unitPrice: 220, portion: "হাফ প্লেট", description: "গরুর তেহারী হাফ প্লেট।", status: "Available", image: "./images/beef-tehari.jpg", variants: null },
+      { id: 7, name: "৭। গরুর তেহারী (কোয়াটার)", category: "তেহারী ও কাচ্চি", priceText: "১৬০/-", unitPrice: 160, portion: "কোয়াটার প্লেট", description: "গরুর তেহারী কোয়াটার প্লেট।", status: "Available", image: "./images/beef-tehari.jpg", variants: null },
+      { id: 8, name: "৮। খাসির কাচ্চি ফুল", category: "তেহারী ও কাচ্চি", priceText: "২৭০/-", unitPrice: 270, portion: "ফুল প্লেট", description: "খাসির কাচ্চি ফুল প্লেট।", status: "Available", image: "./images/kacchi.jpg", variants: null },
+      { id: 9, name: "৯। খাসির লেগরোষ্ট পোলাও", category: "তেহারী ও কাচ্চি", priceText: "৪০০/-", unitPrice: 400, portion: "১ প্লেট", description: "স্পেশাল খাসির লেগরোষ্ট পোলাও।", status: "Available", image: "./images/mutton-leg.jpg", variants: null },
+      { id: 10, name: "১০। গরুর কাচ্চি ফুল", category: "তেহারী ও কাচ্চি", priceText: "২৩০/-", unitPrice: 230, portion: "ফুল প্লেট", description: "গরুর কাচ্চি ফুল প্লেট।", status: "Available", image: "./images/beef-kacchi.jpg", variants: null },
+      { id: 11, name: "১১। কবুতর রোষ্ট পোলাও", category: "রোস্ট, খিচুড়ি ও কাবাব", priceText: "২২০/-", unitPrice: 220, portion: "১ প্লেট", description: "কবুতর রোষ্ট পোলাও।", status: "Available", image: "./images/pigeon-roast.jpg", variants: null },
+      { id: 12, name: "১২। হাঁস রোষ্ট পোলাও", category: "রোস্ট, খিচুড়ি ও কাবাব", priceText: "২২০/-", unitPrice: 220, portion: "১ প্লেট", description: "হাঁস রোষ্ট পোলাও।", status: "Available", image: null, variants: null },
+      { id: 13, name: "১৩। পোলাও", category: "রোস্ট, খিচুড়ি ও কাবাব", priceText: "৪০/- / ৭০/-", unitPrice: 40, portion: "৪০/- অথবা ৭০/-", description: "সাদা সুগন্ধি পোলাও।", status: "Available", image: null, variants: [{ label: "৪০/-", price: 40 }, { label: "৭০/-", price: 70 }] },
+      { id: 14, name: "১৪। গরুর চাপ খিচুড়ি", category: "রোস্ট, খিচুড়ি ও কাবাব", priceText: "২৭০/-", unitPrice: 270, portion: "১ প্লেট", description: "গরুর চাপ ও খিচুড়ি।", status: "Available", image: null, variants: null },
+      { id: 15, name: "১৫। মোরগের রোষ্ট খিচুড়ি", category: "রোস্ট, খিচুড়ি ও কাবাব", priceText: "২১০/-", unitPrice: 210, portion: "১ প্লেট", description: "মোরগের রোষ্ট ও খিচুড়ি।", status: "Available", image: "./images/chicken-roast.jpg", variants: null },
+      { id: 16, name: "১৬। জালি কাবাব", category: "রোস্ট, খিচুড়ি ও কাবাব", priceText: "৬০/-", unitPrice: 60, portion: "১ পিস", description: "গরুর মাংসের জালি কাবাব।", status: "Available", image: null, variants: null },
+      { id: 17, name: "১৭। বোরহানী / লাবাং (গ্লাস)", category: "বোরহানী ও মিষ্টি", priceText: "৫০/-", unitPrice: 50, portion: "১ গ্লাস", description: "ঠান্ডা বোরহানী বা লাবাং।", status: "Available", image: "./images/borhani.jpg", variants: null },
+      { id: 18, name: "১৮। বোরহানী / লাবাং (হাফ)", category: "বোরহানী ও মিষ্টি", priceText: "১০০/-", unitPrice: 100, portion: "হাফ", description: "বোরহানী বা লাবাং হাফ পরিমাণ।", status: "Available", image: "./images/borhani.jpg", variants: null },
+      { id: 19, name: "১৯। বোরহানী / লাবাং (লিটার)", category: "বোরহানী ও মিষ্টি", priceText: "১৯০/-", unitPrice: 190, portion: "১ লিটার", description: "বোরহানী বা লাবাং ১ লিটার।", status: "Available", image: "./images/borhani.jpg", variants: null },
+      { id: 20, name: "২০। ফিরনি", category: "বোরহানী ও মিষ্টি", priceText: "৭০/-", unitPrice: 70, portion: "১ বাটি", description: "শাহী ফিরনি।", status: "Available", image: "./images/firni.jpg", variants: null },
+      { id: 21, name: "২১। জর্দা", category: "বোরহানী ও মিষ্টি", priceText: "৪০/- / ১০০/- / ২০০/-", unitPrice: 40, portion: "৪০/- / ১০০/- / ২০০/-", description: "মিষ্টি জর্দা।", status: "Available", image: null, variants: [{ label: "৪০/-", price: 40 }, { label: "১০০/-", price: 100 }, { label: "২০০/-", price: 200 }] },
+      { id: 22, name: "২২। পুডিং", category: "বোরহানী ও মিষ্টি", priceText: "৬০/-", unitPrice: 60, portion: "১ পিস", description: "ক্যারামেল পুডিং।", status: "Available", image: null, variants: null },
+      { id: 23, name: "২৩। দই", category: "বোরহানী ও মিষ্টি", priceText: "৫০/-", unitPrice: 50, portion: "১ কাপ", description: "মিষ্টি বা টক দই।", status: "Available", image: null, variants: null },
+      { id: 24, name: "২৪। সালাদ", category: "বোরহানী ও মিষ্টি", priceText: "ফ্রি", unitPrice: 0, portion: "কমপ্লিমেন্টারি", description: "তাজা মিশ্র সালাদ (ফ্রি)।", status: "Available", image: "./images/salad.jpg", variants: null }
+    ];
+    let activeCategory = "সব আইটেম";
+    let activeModalItem = null;
+    let modalQty = 1;
+    let selectedVariantPrice = null;
+    let selectedVariantLabel = "";
+
+    function showToast(message) {
+      const banner = document.getElementById("toastBanner");
+      const text = document.getElementById("toastMessage");
+      text.textContent = message;
+      banner.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add("hidden");
+      }, 2800);
+    }
+
+    function createPlaceholderImg(title) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="380" viewBox="0 0 600 380">
+        <rect width="600" height="380" fill="#4A0E07"/>
+        <circle cx="300" cy="175" r="75" fill="#F59E0B" opacity="0.22"/>
+        <text x="300" y="170" text-anchor="middle" fill="#FBBF24" font-family="sans-serif" font-size="24" font-weight="bold">মুক্তা বিরিয়ানী ঘর</text>
+        <text x="300" y="206" text-anchor="middle" fill="#FEF3C7" font-family="sans-serif" font-size="18">${title}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    function getDishImageSrc(item) {
+      return item && item.image ? item.image : createPlaceholderImg(item ? item.name : "মুক্তা বিরিয়ানী ঘর");
+    }
+
+    function buildWhatsAppOrderUrl(itemName, qty, unitPrice) {
+      const total = unitPrice * qty;
+      const msg = `আসসালামু আলাইকুম মুক্তা বিরিয়ানী ঘর,\nআমি অর্ডার করতে চাচ্ছি:\n• আইটেম: ${itemName}\n• পরিমাণ: ${qty}\n• আনুমানিক মূল্য: ${total}/-\n(কন্টাক্ট: ${CLIENT_CONFIG.displayPhone})`;
+      return `https://wa.me/${CLIENT_CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function renderCategoryPills() {
+      const container = document.getElementById("categoryPills");
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = activeCategory === cat.id;
+        return `<button type="button" onclick="selectCategory('${cat.id}')" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition ${
+          active
+            ? "bg-maroon-900 text-white shadow-sm"
+            : "bg-white text-stone-700 hover:bg-amber-50 border border-stone-200"
+        }">${cat.label}</button>`;
+      }).join("");
+    }
+
+    function selectCategory(categoryId) {
+      activeCategory = categoryId;
+      renderCategoryPills();
+      renderMenuItems();
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      renderMenuItems();
+    }
+
+    function resetFilters() {
+      activeCategory = "সব আইটেম";
+      document.getElementById("searchInput").value = "";
+      renderCategoryPills();
+      renderMenuItems();
+    }
+
+    function renderMenuItems() {
+      const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      document.getElementById("clearSearchBtn").classList.toggle("hidden", !query);
+
+      const filtered = MENU_ITEMS.filter(item => {
+        const matchCat = activeCategory === "সব আইটেম" || item.category === activeCategory;
+        const matchQuery = !query || item.name.toLowerCase().includes(query) || item.description.toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      document.getElementById("resultsCount").textContent = `${filtered.length}টি আইটেম দেখানো হচ্ছে`;
+
+      const grid = document.getElementById("menuGrid");
+      const empty = document.getElementById("emptyState");
+
+      if (!filtered.length) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      grid.innerHTML = filtered.map(item => {
+        const soldOut = item.status === "Sold Out";
+        const imgSrc = getDishImageSrc(item);
+        const fallbackSrc = createPlaceholderImg(item.name);
+        const waUrl = buildWhatsAppOrderUrl(item.name, 1, item.unitPrice);
+
+        return `<article class="bg-white rounded-2xl border border-stone-200 shadow-card hover:shadow-cardHover transition overflow-hidden flex flex-col">
+          <div class="relative h-44 bg-maroon-950 overflow-hidden">
+            <img src="${imgSrc}" alt="${item.name}" onerror="this.onerror=null;this.src='${fallbackSrc}';" class="w-full h-full object-cover" />
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold ${
+              soldOut ? "bg-rose-600 text-white" : "bg-emerald-600 text-white"
+            }">${soldOut ? "Sold Out" : "Available"}</span>
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+            <div>
+              <span class="text-xs font-semibold text-saffron-600">${item.category} • ${item.portion}</span>
+              <h3 class="text-lg font-bold text-maroon-900 mt-1">${item.name}</h3>
+              <p class="text-xs sm:text-sm text-stone-600 mt-1">${item.description}</p>
+            </div>
+            <div class="space-y-3 pt-2 border-t border-stone-100">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-stone-500">মূল্য</span>
+                <span class="text-xl font-extrabold text-maroon-900 font-en">${item.priceText}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="openDishModal(${item.id})" class="flex-1 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-maroon-900 text-xs sm:text-sm font-bold border border-saffron-400/40 transition">
+                  বিস্তারিত দেখুন
+                </button>
+                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+                  অর্ডার
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>`;
+      }).join("");
+    }
+
+    function openDishModal(id) {
+      const item = MENU_ITEMS.find(d => d.id === id);
+      if (!item) return;
+
+      activeModalItem = item;
+      modalQty = 1;
+      selectedVariantPrice = item.variants ? item.variants[0].price : item.unitPrice;
+      selectedVariantLabel = item.variants ? item.variants[0].label : item.priceText;
+
+      document.getElementById("modalCategory").textContent = item.category;
+      document.getElementById("modalTitle").textContent = item.name;
+      const modalImg = document.getElementById("modalImage");
+      const fallbackSrc = createPlaceholderImg(item.name);
+      modalImg.onerror = () => {
+        modalImg.onerror = null;
+        modalImg.src = fallbackSrc;
+      };
+      modalImg.src = getDishImageSrc(item);
+      document.getElementById("modalUnitPrice").textContent = item.priceText;
+      document.getElementById("modalPortion").textContent = item.portion;
+      document.getElementById("modalDescription").textContent = item.description;
+
+      const badge = document.getElementById("modalStatusBadge");
+      const soldOut = item.status === "Sold Out";
+      badge.textContent = soldOut ? "Sold Out" : "Available";
+      badge.className = `absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold ${
+        soldOut ? "bg-rose-600 text-white" : "bg-emerald-600 text-white"
+      }`;
+
+      const variantBox = document.getElementById("modalVariantBox");
+      const variantBtns = document.getElementById("modalVariantButtons");
+      if (item.variants && item.variants.length) {
+        variantBox.classList.remove("hidden");
+        variantBtns.innerHTML = item.variants.map((v, idx) => `
+          <button type="button" onclick="selectModalVariant(${v.price}, '${v.label}')" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${
+            idx === 0 ? "bg-maroon-900 text-white border-maroon-900" : "bg-white text-stone-800 border-stone-300"
+          }">${v.label}</button>
+        `).join("");
+      } else {
+        variantBox.classList.add("hidden");
+        variantBtns.innerHTML = "";
+      }
+
+      updateModalTotalAndLink();
+      const modal = document.getElementById("dishModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function selectModalVariant(price, label) {
+      selectedVariantPrice = price;
+      selectedVariantLabel = label;
+      updateModalTotalAndLink();
+    }
+
+    function changeModalQty(delta) {
+      modalQty = Math.max(1, modalQty + delta);
+      updateModalTotalAndLink();
+    }
+
+    function updateModalTotalAndLink() {
+      if (!activeModalItem) return;
+      document.getElementById("modalQtyValue").textContent = modalQty;
+      const total = selectedVariantPrice * modalQty;
+      document.getElementById("modalTotalPrice").textContent = `${total}/-`;
+      const labelTitle = `${activeModalItem.name} (${selectedVariantLabel})`;
+      document.getElementById("modalWhatsappOrderBtn").href = buildWhatsAppOrderUrl(labelTitle, modalQty, selectedVariantPrice);
+    }
+
+    function closeDishModal() {
+      const modal = document.getElementById("dishModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      activeModalItem = null;
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === "dishModal") closeDishModal();
+    }
+
+    function initQrCode() {
+      const targetUrl = window.location.href || "https://example.com/mukta-biriyani-ghor";
+      document.getElementById("qrTargetUrl").textContent = targetUrl;
+      const container = document.getElementById("qrCanvasContainer");
+      container.innerHTML = "";
+      if (typeof QRCode !== "undefined") {
+        new QRCode(container, {
+          text: targetUrl,
+          width: 176,
+          height: 176,
+          colorDark: "#260703",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      }
+    }
+
+    function downloadQrPng() {
+      const img = document.querySelector("#qrCanvasContainer img");
+      const canvas = document.querySelector("#qrCanvasContainer canvas");
+      const dataUrl = img ? img.src : (canvas ? canvas.toDataURL("image/png") : "");
+      if (!dataUrl) {
+        showToast("QR কোড তৈরি হয়নি।");
+        return;
+      }
+      const link = document.createElement("a");
+      link.download = "mukta-biriyani-ghor-qr.png";
+      link.href = dataUrl;
+      link.click();
+      showToast("QR PNG ডাউনলোড শুরু হয়েছে।");
+    }
+
+    function copyCurrentUrl() {
+      const url = window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast("পেজ লিংক কপি করা হয়েছে।"));
+      } else {
+        showToast(url);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("heroFeaturedImg").src = createPlaceholderImg("১। গরুর চাপ পোলাও");
+      renderCategoryPills();
+      renderMenuItems();
+      initQrCode();
+    });
+  </script>
+</body>
+</html>
