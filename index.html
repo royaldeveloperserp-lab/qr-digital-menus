@@ -799,6 +799,511 @@
       renderMenuItems();
       initQrCode();
     });
-  </script>
+    </script>
+<!-- =========================================
+     MUKTA BIRIYANI GHAR - MANUAL PAYMENT ADD-ON
+     Add this entire block immediately before </body>
+     Existing website code remains untouched.
+========================================= -->
+
+<style>
+  #mukta-pay-widget {
+    --mp-pink: #e2136e;
+    --mp-orange: #f36f21;
+    --mp-dark: #17211d;
+    --mp-gold: #d6a84b;
+    font-family: inherit;
+    position: relative;
+    z-index: 9998;
+  }
+
+  #mukta-pay-open {
+    position: fixed;
+    right: 20px;
+    bottom: 100px;
+    z-index: 9998;
+    border: 0;
+    border-radius: 999px;
+    padding: 14px 21px;
+    color: #fff;
+    background: linear-gradient(135deg, #17211d, #354c3e);
+    box-shadow: 0 8px 26px rgba(0,0,0,.24);
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  #mukta-pay-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(10, 18, 14, .68);
+    backdrop-filter: blur(5px);
+  }
+
+  #mukta-pay-overlay.mp-visible {
+    display: flex;
+  }
+
+  #mukta-pay-panel {
+    width: min(100%, 490px);
+    max-height: min(90vh, 850px);
+    overflow-y: auto;
+    border-radius: 22px;
+    background: #fff;
+    color: #202820;
+    box-shadow: 0 22px 70px rgba(0,0,0,.3);
+  }
+
+  .mp-header {
+    padding: 23px 24px;
+    color: #fff;
+    background: linear-gradient(135deg, #17211d, #354c3e);
+    position: relative;
+  }
+
+  .mp-header h2 {
+    margin: 0 35px 5px 0;
+    font-size: 22px;
+    font-weight: 800;
+  }
+
+  .mp-header p {
+    margin: 0;
+    color: #e5e9e5;
+    font-size: 13px;
+  }
+
+  #mukta-pay-close {
+    position: absolute;
+    top: 15px;
+    right: 17px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(255,255,255,.12);
+    font-size: 23px;
+    cursor: pointer;
+  }
+
+  .mp-content {
+    padding: 22px;
+  }
+
+  .mp-label {
+    display: block;
+    margin: 15px 0 8px;
+    color: #344238;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .mp-methods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .mp-method {
+    min-height: 66px;
+    border: 2px solid #e8eae8;
+    border-radius: 14px;
+    padding: 12px;
+    color: #222;
+    background: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .18s ease;
+  }
+
+  .mp-method[data-method="bkash"] {
+    border-bottom: 4px solid var(--mp-pink);
+  }
+
+  .mp-method[data-method="nagad"] {
+    border-bottom: 4px solid var(--mp-orange);
+  }
+
+  .mp-method.mp-selected {
+    border-color: var(--mp-gold);
+    background: #fffaf0;
+    box-shadow: 0 0 0 2px rgba(214,168,75,.12);
+  }
+
+  .mp-instructions {
+    display: none;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid #e8e9e6;
+    border-radius: 15px;
+    background: #f8faf8;
+  }
+
+  .mp-instructions.mp-active {
+    display: block;
+  }
+
+  .mp-number-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 10px 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: #fff;
+    border: 1px solid #e6e9e6;
+  }
+
+  #mp-merchant-number {
+    overflow-wrap: anywhere;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: .4px;
+  }
+
+  #mp-copy-number {
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: #fff;
+    background: #34483a;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .mp-note {
+    margin: 10px 0 0;
+    color: #59665c;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .mp-field {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 48px;
+    border: 1px solid #d9ded9;
+    border-radius: 11px;
+    padding: 12px 14px;
+    color: #1d281f;
+    background: #fff;
+    font: inherit;
+    font-size: 15px;
+    outline: none;
+  }
+
+  .mp-field:focus {
+    border-color: #b78b35;
+    box-shadow: 0 0 0 3px rgba(214,168,75,.14);
+  }
+
+  .mp-submit {
+    width: 100%;
+    min-height: 52px;
+    margin-top: 20px;
+    border: 0;
+    border-radius: 12px;
+    padding: 13px 16px;
+    color: #fff;
+    background: #168447;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .mp-submit:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+  }
+
+  .mp-disclaimer {
+    margin: 13px 0 0;
+    color: #6b746d;
+    font-size: 11px;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  @media (max-width: 600px) {
+    #mukta-pay-open {
+      right: 14px;
+      bottom: 88px;
+      padding: 12px 17px;
+      font-size: 14px;
+    }
+
+    #mukta-pay-overlay {
+      align-items: flex-end;
+      padding: 0;
+    }
+
+    #mukta-pay-panel {
+      width: 100%;
+      max-height: 92vh;
+      border-radius: 22px 22px 0 0;
+    }
+
+    .mp-content {
+      padding: 18px;
+    }
+
+    .mp-header {
+      padding: 20px;
+    }
+  }
+</style>
+
+<div id="mukta-pay-widget">
+  <button type="button" id="mukta-pay-open">
+    ৳ পেমেন্ট করুন
+  </button>
+
+  <div id="mukta-pay-overlay" aria-hidden="true">
+    <section
+      id="mukta-pay-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mp-title"
+    >
+      <header class="mp-header">
+        <button type="button" id="mukta-pay-close" aria-label="Close">×</button>
+        <h2 id="mp-title">অনলাইন পেমেন্ট</h2>
+        <p>মুক্তা বিরিয়ানী ঘর · bKash / Nagad</p>
+      </header>
+
+      <div class="mp-content">
+        <label class="mp-label">১. পেমেন্ট মাধ্যম নির্বাচন করুন</label>
+
+        <div class="mp-methods">
+          <button type="button" class="mp-method" data-method="bkash">
+            <span style="color:#E2136E">●</span> bKash
+          </button>
+          <button type="button" class="mp-method" data-method="nagad">
+            <span style="color:#F36F21">●</span> Nagad
+          </button>
+        </div>
+
+        <div class="mp-instructions" id="mp-instructions">
+          <strong id="mp-method-title">পেমেন্ট নির্দেশনা</strong>
+
+          <div class="mp-number-row">
+            <span id="mp-merchant-number">01XXXXXXXXX</span>
+            <button type="button" id="mp-copy-number">Copy</button>
+          </div>
+
+          <p class="mp-note">
+            Merchant Account-এ পেমেন্ট করার সময় সংশ্লিষ্ট
+            সেবার নির্ধারিত নির্দেশনা অনুসরণ করুন। পেমেন্টের
+            পর Transaction ID সংগ্রহ করে নিচে লিখুন।
+          </p>
+        </div>
+
+        <form id="mp-payment-form">
+          <label class="mp-label" for="mp-amount">
+            ২. পেমেন্টের পরিমাণ (টাকা)
+          </label>
+          <input
+            class="mp-field"
+            id="mp-amount"
+            type="number"
+            min="1"
+            step="0.01"
+            placeholder="যেমন: 850"
+            required
+          >
+
+          <label class="mp-label" for="mp-customer">
+            ৩. আপনার নাম
+          </label>
+          <input
+            class="mp-field"
+            id="mp-customer"
+            type="text"
+            maxlength="80"
+            placeholder="আপনার নাম"
+            required
+          >
+
+          <label class="mp-label" for="mp-transaction">
+            ৪. Transaction ID
+          </label>
+          <input
+            class="mp-field"
+            id="mp-transaction"
+            type="text"
+            maxlength="80"
+            placeholder="পেমেন্টের Transaction ID"
+            required
+          >
+
+          <button class="mp-submit" type="submit" id="mp-submit">
+            WhatsApp-এ পেমেন্টের তথ্য পাঠান
+          </button>
+
+          <p class="mp-disclaimer">
+            Transaction ID পাঠানো মানেই পেমেন্ট নিশ্চিত নয়।
+            কর্তৃপক্ষ যাচাই করার পর অর্ডার Paid হিসেবে গণ্য হবে।
+          </p>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ===== CONFIGURATION: Replace demo values later =====
+  const PAYMENT_CONFIG = {
+    bkashMerchant: "01XXXXXXXXX",
+    nagadMerchant: "01XXXXXXXXX",
+
+    // Use the existing restaurant WhatsApp number.
+    // International format, digits only. Example: 8801XXXXXXXXX
+    whatsappNumber: "8801XXXXXXXXX"
+  };
+
+  const overlay = document.getElementById("mukta-pay-overlay");
+  const openButton = document.getElementById("mukta-pay-open");
+  const closeButton = document.getElementById("mukta-pay-close");
+  const instructions = document.getElementById("mp-instructions");
+  const merchantNumber = document.getElementById("mp-merchant-number");
+  const methodTitle = document.getElementById("mp-method-title");
+  const copyButton = document.getElementById("mp-copy-number");
+  const form = document.getElementById("mp-payment-form");
+  const submitButton = document.getElementById("mp-submit");
+
+  let selectedMethod = "";
+
+  function openPayment() {
+    overlay.classList.add("mp-visible");
+    overlay.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closePayment() {
+    overlay.classList.remove("mp-visible");
+    overlay.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  }
+
+  openButton.addEventListener("click", openPayment);
+  closeButton.addEventListener("click", closePayment);
+
+  overlay.addEventListener("click", function (event) {
+    if (event.target === overlay) closePayment();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && overlay.classList.contains("mp-visible")) {
+      closePayment();
+    }
+  });
+
+  document.querySelectorAll("#mukta-pay-widget .mp-method")
+    .forEach(function (button) {
+      button.addEventListener("click", function () {
+        selectedMethod = button.dataset.method;
+
+        document.querySelectorAll("#mukta-pay-widget .mp-method")
+          .forEach(function (item) {
+            item.classList.toggle("mp-selected", item === button);
+          });
+
+        const isBkash = selectedMethod === "bkash";
+
+        methodTitle.textContent = isBkash
+          ? "bKash Merchant Payment"
+          : "Nagad Merchant Payment";
+
+        merchantNumber.textContent = isBkash
+          ? PAYMENT_CONFIG.bkashMerchant
+          : PAYMENT_CONFIG.nagadMerchant;
+
+        instructions.classList.add("mp-active");
+      });
+    });
+
+  copyButton.addEventListener("click", async function () {
+    const number = merchantNumber.textContent;
+
+    try {
+      await navigator.clipboard.writeText(number);
+      copyButton.textContent = "Copied!";
+    } catch (error) {
+      copyButton.textContent = "Copy unavailable";
+    }
+
+    setTimeout(function () {
+      copyButton.textContent = "Copy";
+    }, 1800);
+  });
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    if (!selectedMethod) {
+      alert("প্রথমে bKash অথবা Nagad নির্বাচন করুন।");
+      return;
+    }
+
+    const amount = Number(document.getElementById("mp-amount").value);
+    const customer = document.getElementById("mp-customer").value.trim();
+    const transactionId = document.getElementById("mp-transaction").value.trim();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      alert("সঠিক পেমেন্টের পরিমাণ লিখুন।");
+      return;
+    }
+
+    if (!customer || !transactionId) {
+      alert("নাম ও Transaction ID পূরণ করুন।");
+      return;
+    }
+
+    if (!/^8801\d{9}$/.test(PAYMENT_CONFIG.whatsappNumber)) {
+      alert("কোডে সঠিক WhatsApp নম্বর বসানো হয়নি।");
+      return;
+    }
+
+    const methodName = selectedMethod === "bkash" ? "bKash" : "Nagad";
+    const number = selectedMethod === "bkash"
+      ? PAYMENT_CONFIG.bkashMerchant
+      : PAYMENT_CONFIG.nagadMerchant;
+
+    const message = [
+      "মুক্তা বিরিয়ানী ঘর - Payment Information",
+      "--------------------------------",
+      "Customer: " + customer,
+      "Payment Method: " + methodName,
+      "Merchant Number: " + number,
+      "Amount: Tk " + amount.toFixed(2),
+      "Transaction ID: " + transactionId,
+      "Payment Status: Pending Verification",
+      "--------------------------------",
+      "অনুগ্রহ করে পেমেন্ট যাচাই করে অর্ডার নিশ্চিত করুন।"
+    ].join("\n");
+
+    const whatsappURL =
+      "https://wa.me/" +
+      PAYMENT_CONFIG.whatsappNumber +
+      "?text=" +
+      encodeURIComponent(message);
+
+    window.open(whatsappURL, "_blank", "noopener,noreferrer");
+  });
+})();
+</script>
+
 </body>
 </html>
